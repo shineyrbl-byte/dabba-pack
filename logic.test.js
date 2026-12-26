@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as L from './logic.js';
+const seeded = (s) => () => ((s = (s * 48271) % 2147483647) / 2147483647), key = (c) => JSON.stringify([...c].sort((p, q) => p[1] - q[1] || p[0] - q[0]));
+test('four turns bring a piece back', () => { const c = [[0, 0], [1, 0], [1, 1], [1, 2]]; assert.equal(key(L.turn(L.turn(L.turn(L.turn(c))))), key(c)); });
+test('every tiffin can be packed: 600 of them checked', () => { for (let k = 1; k <= 600; k++) { const g = L.newLevel(k % 12, seeded(k)); g.pieces.forEach((p, i) => { const a = g.answer[i]; for (let n = 0; n < 4 && key(p.cells) !== key(a.cells); n++) p.cells = L.turn(p.cells); assert.ok(L.place(g, p, a.x, a.y)); }); assert.ok(L.done(g)); } });
+test('pieces cannot overlap or hang out', () => { const g = L.newLevel(4, seeded(3)), [p, q] = g.pieces; p.at = q.at = null; assert.ok(!L.fits(g, p, -1, 0)); assert.ok(!L.fits(g, p, 9, 9)); const a = g.answer[0]; p.cells = a.cells; assert.ok(L.place(g, p, a.x, a.y)); q.cells = [[0, 0]]; assert.ok(!L.place(g, q, a.x + a.cells[0][0], a.y + a.cells[0][1])); });
+test('leaks are found', () => { const g = { W: 2, H: 1, pieces: [{ food: 'dal', cells: [[0, 0]], at: [0, 0] }, { food: 'roti', cells: [[0, 0]], at: [1, 0] }] }; assert.match(L.trouble(g)[0].say, /leaking/); assert.ok(!L.done(g)); });
